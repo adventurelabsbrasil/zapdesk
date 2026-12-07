@@ -26,8 +26,8 @@ nenhum aparelho estranho ao seu número: por baixo, é exatamente o `web.whatsap
 |                         | Aba do navegador | App desktop oficial | **zapdesk** |
 |-------------------------|:----------------:|:-------------------:|:-----------:|
 | Janela e ícone próprios | ❌ | ✅ | ✅ |
-| Estabilidade do Web     | ✅ | ⚠️ varia | ✅ |
-| Some no meio das abas   | 😩 sim | não | não |
+| Estabilidade do Web     | ✅ | varia | ✅ |
+| Some no meio das abas   | sim | não | não |
 | Risco para o número     | nenhum | nenhum | nenhum |
 | Rascunho pelo terminal  | ❌ | ❌ | ✅ |
 
@@ -36,14 +36,14 @@ nenhum aparelho estranho ao seu número: por baixo, é exatamente o `web.whatsap
 Requisito: **Google Chrome**. Baixe este repositório
 (<kbd>Code</kbd> → <kbd>Download ZIP</kbd>, ou `git clone`) e rode:
 
-### 🍎 macOS
+### macOS
 
 ```bash
 cd zapdesk/macos
 ./install.sh
 ```
 
-### 🪟 Windows
+### Windows
 
 ```powershell
 cd zapdesk\windows
@@ -57,7 +57,7 @@ O instalador coloca o comando `zapdesk` no terminal e abre o WhatsApp Web no Chr
 3. Na janelinha, **dê o nome que quiser** (ex.: `WhatsApp`): é ele que aparece no título da janela. → **Instalar**.
 4. Fixe o ícone: **Dock** (botão direito → Opções → Manter no Dock) ou **barra de tarefas** (botão direito → Fixar).
 
-> 💡 **Sem terminal?** Só os passos 1–4 já bastam. O comando é um extra.
+> **Sem terminal?** Só os passos 1–4 já bastam. O comando é um extra.
 
 ## Uso
 
@@ -66,13 +66,13 @@ zapdesk            # abre o app
 zapdesk status     # mostra se está instalado e em qual perfil do Chrome
 ```
 
-### ✍️ Extra: rascunho pronto
+### Extra: rascunho pronto
 
 Abre a conversa com a mensagem **já digitada**. Você confere e aperta <kbd>Enter</kbd>. Nada é enviado sozinho.
 Útil para colar textos longos, mensagens montadas por script ou por assistentes de IA.
 
 ```bash
-zapdesk -p 51999998888 "Oi! Segue o orçamento 👇"   # direto na conversa
+zapdesk -p 51999998888 "Oi! Segue o orçamento"     # direto na conversa
 zapdesk "Bom dia, pessoal"                           # escolhe o contato na tela
 pbpaste | zapdesk -p 51999998888                     # texto pela entrada padrão (Mac)
 zapdesk -c -p 51999998888                            # texto da área de transferência
@@ -124,7 +124,7 @@ Windows: Configurações → Sistema → Notificações → Google Chrome.
 | Plataforma | Estado |
 |------------|--------|
 | macOS (bash 3.2, sem dependências) | ✅ testado em uso real |
-| Windows (PowerShell 5.1+) | 🧪 beta: escrito em paridade com o Mac, ainda não validado numa máquina Windows. Abra uma issue se algo falhar. |
+| Windows (PowerShell 5.1+) | beta: escrito em paridade com o Mac, ainda não validado numa máquina Windows. Abra uma issue se algo falhar. |
 
 ---
 
