@@ -1,0 +1,170 @@
+#!/bin/bash
+# zapdesk — WhatsApp Web como app de verdade no Mac (janela própria, Dock, ⌘+Tab, notificações).
+# É o próprio WhatsApp Web, instalado como app pelo Google Chrome. Nada de API não oficial.
+# Compatível com o bash 3.2 do macOS. Sem dependências além do Chrome.
+
+set -u
+
+VERSION="1.0.0"
+APP_ID="hnpfjngllnobngcgfapefoaidbinmjnm"   # id do app WhatsApp Web no Chrome (igual em toda máquina)
+CHROME_APP="/Applications/Google Chrome.app"
+CHROME_DIR="$HOME/Library/Application Support/Google/Chrome"
+CONF="$HOME/.config/zapdesk/profile"
+
+usage() {
+  cat <<'EOF'
+zapdesk — WhatsApp Web como app no Mac.
+
+  zapdesk                              abre o app
+  zapdesk setup                        instala/confere o app (passo a passo)
+  zapdesk status                       mostra perfil e se o app está instalado
+
+Rascunho (extra): abre a mensagem já digitada; você confere e aperta Enter.
+  zapdesk "texto"                      escolhe o contato na tela
+  zapdesk -p 51999998888 "texto"       direto na conversa
+  pbpaste | zapdesk -p 51999998888     texto pela entrada padrão
+  zapdesk -c [-p número]               texto da área de transferência
+
+Perfis do Chrome:
+  zapdesk profiles                     lista os perfis (pasta + nome)
+  zapdesk use "Profile 3"              fixa o perfil que tem o WhatsApp
+
+Número: DDD + número (55 entra sozinho; celular com 8 dígitos ganha o 9).
+EOF
+}
+
+die() { echo "zapdesk: $*" >&2; exit 1; }
+need_chrome() { [ -d "$CHROME_APP" ] || die "Google Chrome não está em /Applications. Instale em https://www.google.com/chrome/"; }
+
+list_profiles() {
+  [ -f "$CHROME_DIR/Local State" ] || die "Chrome nunca foi aberto neste Mac (sem $CHROME_DIR)"
+  /usr/bin/osascript -l JavaScript - "$CHROME_DIR/Local State" <<'JS'
+function run(argv){
+  ObjC.import('Foundation');
+  var s=$.NSString.stringWithContentsOfFileEncodingError(argv[0],$.NSUTF8StringEncoding,null).js;
+  var c=JSON.parse(s).profile.info_cache, out=[];
+  for (var k in c) out.push(k+"\t"+(c[k].name||""));
+  return out.join("\n");
+}
+JS
+}
+
+# perfis onde o app está instalado (um por linha)
+installed_in() {
+  local d
+  for d in "$CHROME_DIR"/Default "$CHROME_DIR"/Profile*; do
+    [ -d "$d/Web Applications/Manifest Resources/$APP_ID" ] && basename "$d"
+  done
+  return 0
+}
+
+detect_profile() {
+  if [ -n "${ZAPDESK_PROFILE:-}" ]; then echo "$ZAPDESK_PROFILE"; return; fi
+  if [ -f "$CONF" ]; then cat "$CONF"; return; fi
+  local found n
+  found="$(installed_in)"
+  n="$(printf '%s' "$found" | grep -c .)"
+  [ "$n" -eq 0 ] && die "o app ainda não está instalado. Rode: zapdesk setup"
+  [ "$n" -gt 1 ] && die "app instalado em mais de um perfil ($(echo $found)). Rode: zapdesk use \"<perfil>\""
+  echo "$found"
+}
+
+urlencode() { /usr/bin/osascript -l JavaScript -e 'function run(a){return encodeURIComponent(a[0])}' "$1"; }
+
+normalize_phone() {
+  local n
+  n="$(printf '%s' "$1" | tr -cd '0-9')"
+  case "${#n}" in
+    10|11) n="55$n" ;;
+    12|13) ;;
+    *) die "número inválido: '$1' (use DDD + número, ex.: 51999998888)" ;;
+  esac
+  # 55 + DDD + 8 dígitos começando em 6-9 = celular sem o 9 → insere
+  if [ "${#n}" -eq 12 ] && [ "${n:0:2}" = "55" ]; then
+    case "${n:4:1}" in 6|7|8|9) n="${n:0:4}9${n:4}" ;; esac
+  fi
+  echo "$n"
+}
+
+cmd_open() {
+  need_chrome
+  local p; p="$(detect_profile)" || exit 1
+  open -na "Google Chrome" --args --profile-directory="$p" --app-id="$APP_ID"
+}
+
+cmd_status() {
+  local found; found="$(installed_in)"
+  echo "zapdesk $VERSION"
+  if [ -n "$found" ]; then echo "app instalado no(s) perfil(s): $(echo $found)"; else echo "app NÃO instalado (rode: zapdesk setup)"; fi
+  [ -f "$CONF" ] && echo "perfil fixado: $(cat "$CONF")"
+  return 0
+}
+
+cmd_setup() {
+  need_chrome
+  local p="${ZAPDESK_PROFILE:-}"
+  [ -z "$p" ] && [ -f "$CONF" ] && p="$(cat "$CONF")"
+  if [ -n "$(installed_in)" ] && [ -z "$p" ]; then
+    echo "O app já está instalado. Abrindo…"; cmd_open; return
+  fi
+  if [ -n "$p" ]; then open -na "Google Chrome" --args --profile-directory="$p" "https://web.whatsapp.com"
+  else open -a "Google Chrome" "https://web.whatsapp.com"; fi
+  cat <<'EOF'
+
+Abri o WhatsApp Web no Chrome. Agora, nele:
+
+  1. Confira o perfil do Chrome (canto superior direito) e entre com o QR code.
+  2. Menu ⋮ → Transmitir, salvar e compartilhar → Instalar página como app.
+  3. Na janelinha, troque o nome se quiser (ex.: "WhatsApp") → Instalar.
+  4. Botão direito no ícone do Dock → Opções → Manter no Dock.
+
+Dica: em chrome://app-settings deixe "Abrir links compatíveis" no app.
+Pronto? Rode: zapdesk status
+EOF
+}
+
+cmd_draft() {
+  local phone="$1" text="$2"
+  need_chrome
+  local p url
+  p="$(detect_profile)" || exit 1
+  url="https://web.whatsapp.com/send?"
+  if [ -n "$phone" ]; then phone="$(normalize_phone "$phone")" || exit 1; url="${url}phone=${phone}&"; fi
+  url="${url}text=$(urlencode "$text")"
+  open -na "Google Chrome" --args --profile-directory="$p" --app="$url"
+  echo "rascunho aberto${phone:+ para +$phone}. Confira e aperte Enter."
+  echo "Depois feche essa janela e, no app, clique em \"Usar nesta janela\"."
+}
+
+# ---- argumentos ----
+case "${1:-}" in
+  "") cmd_open; exit $? ;;
+  setup) cmd_setup; exit $? ;;
+  status) cmd_status; exit $? ;;
+  profiles) list_profiles; exit $? ;;
+  use)
+    [ $# -ge 2 ] || die "use precisa do nome da pasta do perfil (veja: zapdesk profiles)"
+    [ -d "$CHROME_DIR/$2" ] || die "perfil '$2' não existe (veja: zapdesk profiles)"
+    mkdir -p "$(dirname "$CONF")" && printf '%s' "$2" > "$CONF" && echo "perfil fixado: $2"; exit 0 ;;
+  -h|--help|help) usage; exit 0 ;;
+  -v|--version|version) echo "zapdesk $VERSION"; exit 0 ;;
+esac
+
+PHONE=""; TEXT=""; FROM_CLIP=0
+while [ $# -gt 0 ]; do
+  case "$1" in
+    -p|--phone) [ $# -ge 2 ] || die "-p precisa do número"; PHONE="$2"; shift ;;
+    -c|--clipboard) FROM_CLIP=1 ;;
+    --) shift; TEXT="${TEXT:+$TEXT }$*"; break ;;
+    -*) die "opção desconhecida: $1 (veja: zapdesk --help)" ;;
+    *) TEXT="${TEXT:+$TEXT }$1" ;;
+  esac
+  shift
+done
+if [ "$FROM_CLIP" -eq 1 ]; then TEXT="$(pbpaste)"
+elif [ -z "$TEXT" ] && [ ! -t 0 ]; then TEXT="$(cat)"; fi
+if [ -z "$TEXT" ]; then
+  [ -n "$PHONE" ] && die "faltou o texto do rascunho"
+  cmd_open; exit $?
+fi
+cmd_draft "$PHONE" "$TEXT"
