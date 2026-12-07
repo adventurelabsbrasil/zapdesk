@@ -11,8 +11,9 @@
 </p>
 
 <p align="center">
-  <b>Troque a aba perdida do WhatsApp Web e o app desktop instável por um app de verdade:</b><br>
-  janela própria, ícone no Dock / barra de tarefas, <kbd>⌘</kbd>+<kbd>Tab</kbd> / <kbd>Alt</kbd>+<kbd>Tab</kbd> e notificações.
+  <b>Feito para quem acha ruim usar o WhatsApp no navegador e lento usar o app desktop.</b><br>
+  O zapdesk junta o melhor dos dois: a leveza do WhatsApp Web numa janela própria,<br>
+  com ícone no Dock / barra de tarefas, <kbd>⌘</kbd>+<kbd>Tab</kbd> / <kbd>Alt</kbd>+<kbd>Tab</kbd> e notificações.
 </p>
 
 ---
